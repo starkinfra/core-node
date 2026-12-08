@@ -12,6 +12,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - PATCH version when backwards compatible bug **fixes** are implemented.
 
 ## [Unreleased]
+### Changed
+- signature verification tries every Stark public key returned by the API (up to 10), refetching the list once when none matches.
 
 ## [0.6.0] - 2026-11-24
 ### Added

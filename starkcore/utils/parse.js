@@ -48,12 +48,11 @@ exports.verify = async function (content, signature, sdkVersion, apiVersion, hos
 }
 
 async function verifySignature(content, signature, sdkVersion, apiVersion, host, user = null, language, timeout, refresh = false) {
-    let publicKey = stark.cache['stark-public-key'];
-    if (!publicKey || refresh) {
-        let pem = await rest.getPublicKey(sdkVersion, host, apiVersion, user, language, timeout);
-        publicKey = Ellipticcurve.PublicKey.fromPem(pem);
-        stark.cache['stark-public-key'] = publicKey;
-
+    let publicKeys = stark.cache['stark-public-keys'];
+    if (!publicKeys || refresh) {
+        let pems = await rest.getPublicKeys(sdkVersion, host, apiVersion, user, language, timeout);
+        publicKeys = pems.map(pem => Ellipticcurve.PublicKey.fromPem(pem));
+        stark.cache['stark-public-keys'] = publicKeys;
     }
-    return Ellipticcurve.Ecdsa.verify(content, signature, publicKey);
+    return publicKeys.some(publicKey => Ellipticcurve.Ecdsa.verify(content, signature, publicKey));
 }
