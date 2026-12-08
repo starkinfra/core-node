@@ -33,6 +33,7 @@ describe('TestVerify', function () {
     beforeEach(() => {
         requests = [];
         delete stark.cache['stark-public-keys'];
+        delete stark.cache['stark-public-key'];
         privateKeys = [new Ellipticcurve.PrivateKey(), new Ellipticcurve.PrivateKey(), new Ellipticcurve.PrivateKey()];
         signature = Ellipticcurve.Ecdsa.sign(content, privateKeys[1]).toBase64();
         replyWith(privateKeys);
@@ -46,6 +47,7 @@ describe('TestVerify', function () {
     afterEach(() => {
         axios.defaults.adapter = original;
         delete stark.cache['stark-public-keys'];
+        delete stark.cache['stark-public-key'];
     });
 
     it('test_success_signature_from_second_key', async () => {
@@ -82,5 +84,16 @@ describe('TestVerify', function () {
         replyWith([]);
         await assert.rejects(verify(), error.InvalidSignatureError);
         assert.strictEqual(requests.length, 2);
+    });
+
+    it('test_success_fetch_also_fills_the_single_key_cache', async () => {
+        await verify();
+        assert.strictEqual(stark.cache['stark-public-key'].toPem(), privateKeys[0].publicKey().toPem());
+    });
+
+    it('test_success_key_set_in_the_single_key_cache_is_used', async () => {
+        stark.cache['stark-public-key'] = privateKeys[1].publicKey();
+        assert.strictEqual(await verify(), content);
+        assert.strictEqual(requests.length, 0);
     });
 });
