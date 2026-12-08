@@ -142,6 +142,8 @@ exports.getPublicKeys = async function (sdkVersion, host, apiVersion, user, lang
 
 exports.getPublicKey = async function (sdkVersion, host, apiVersion, user, language, timeout) {
     let pems = await exports.getPublicKeys(sdkVersion, host, apiVersion, user, language, timeout);
+    if (pems.length === 0)
+        throw new Error('No Stark public key returned');
     return pems[0];
 };
 

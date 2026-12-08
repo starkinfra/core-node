@@ -32,7 +32,6 @@ describe('TestVerify', function () {
 
     beforeEach(() => {
         requests = [];
-        delete stark.cache['stark-public-keys'];
         delete stark.cache['stark-public-key'];
         privateKeys = [new Ellipticcurve.PrivateKey(), new Ellipticcurve.PrivateKey(), new Ellipticcurve.PrivateKey()];
         signature = Ellipticcurve.Ecdsa.sign(content, privateKeys[1]).toBase64();
@@ -46,7 +45,6 @@ describe('TestVerify', function () {
 
     afterEach(() => {
         axios.defaults.adapter = original;
-        delete stark.cache['stark-public-keys'];
         delete stark.cache['stark-public-key'];
     });
 
@@ -61,13 +59,29 @@ describe('TestVerify', function () {
     });
 
     it('test_success_stale_cache_is_refetched', async () => {
-        stark.cache['stark-public-keys'] = [new Ellipticcurve.PrivateKey().publicKey()];
+        stark.cache['stark-public-key'] = new Ellipticcurve.PrivateKey().publicKey();
         assert.strictEqual(await verify(), content);
         assert.strictEqual(requests.length, 1);
-        assert.deepStrictEqual(
-            stark.cache['stark-public-keys'].map(key => key.toPem()),
-            privateKeys.map(key => key.publicKey().toPem())
-        );
+        assert.strictEqual(stark.cache['stark-public-key'].toPem(), privateKeys[0].publicKey().toPem());
+    });
+
+    it('test_failure_older_key_removed_from_the_api', async () => {
+        await verify();
+        replyWith([privateKeys[0]]);
+        await assert.rejects(verify(), error.InvalidSignatureError);
+    });
+
+    it('test_success_older_key_is_checked_against_a_fresh_list', async () => {
+        await verify();
+        await verify();
+        assert.strictEqual(requests.length, 2);
+    });
+
+    it('test_failure_empty_response_keeps_the_cached_key', async () => {
+        stark.cache['stark-public-key'] = privateKeys[0].publicKey();
+        replyWith([]);
+        await assert.rejects(verify(), error.InvalidSignatureError);
+        assert.strictEqual(stark.cache['stark-public-key'].toPem(), privateKeys[0].publicKey().toPem());
     });
 
     it('test_failure_no_match_refetches_once', async () => {
@@ -95,5 +109,19 @@ describe('TestVerify', function () {
         stark.cache['stark-public-key'] = privateKeys[1].publicKey();
         assert.strictEqual(await verify(), content);
         assert.strictEqual(requests.length, 0);
+    });
+
+    it('test_success_key_pinned_after_a_fetch_is_used', async () => {
+        replyWith([privateKeys[0]]);
+        await parse.verify(content, Ellipticcurve.Ecdsa.sign(content, privateKeys[0]).toBase64(), stark.version, 'v2', host.infra, user, 'en-US', 15);
+        stark.cache['stark-public-key'] = privateKeys[1].publicKey();
+        assert.strictEqual(await verify(), content);
+        assert.strictEqual(requests.length, 1);
+    });
+
+    it('test_failure_get_public_key_rejects_an_empty_list', async () => {
+        const rest = require('../starkcore/utils/rest.js');
+        replyWith([]);
+        await assert.rejects(rest.getPublicKey(stark.version, host.infra, 'v2', user, 'en-US', 15));
     });
 });

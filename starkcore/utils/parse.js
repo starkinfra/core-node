@@ -48,16 +48,13 @@ exports.verify = async function (content, signature, sdkVersion, apiVersion, hos
 }
 
 async function verifySignature(content, signature, sdkVersion, apiVersion, host, user = null, language, timeout, refresh = false) {
-    let publicKeys = stark.cache['stark-public-keys'];
-    // A key set in 'stark-public-key' by a caller (pre-warmed or pinned) is still honored.
-    if (!publicKeys && stark.cache['stark-public-key']) {
-        publicKeys = [stark.cache['stark-public-key']];
-    }
-    if (!publicKeys || refresh) {
+    // Only the newest key is cached: an older key is trusted only while a fresh /public-key still lists it.
+    let publicKeys = [stark.cache['stark-public-key']];
+    if (!publicKeys[0] || refresh) {
         let pems = await rest.getPublicKeys(sdkVersion, host, apiVersion, user, language, timeout);
         publicKeys = pems.map(pem => Ellipticcurve.PublicKey.fromPem(pem));
-        stark.cache['stark-public-keys'] = publicKeys;
-        stark.cache['stark-public-key'] = publicKeys[0];
+        if (publicKeys.length > 0)
+            stark.cache['stark-public-key'] = publicKeys[0];
     }
     return publicKeys.some(publicKey => Ellipticcurve.Ecdsa.verify(content, signature, publicKey));
 }
