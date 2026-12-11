@@ -12,6 +12,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - PATCH version when backwards compatible bug **fixes** are implemented.
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-11
 ### Changed
 - signature verification tries the cached Stark public key first, without a request, and only then fetches up to 10 keys (limit=10) once, trying each of them in order. Only the first usable key of the list is cached, so a key the API no longer lists keeps being accepted from the cache until a verification fails and the list is fetched again. A list that is empty or has no usable key discards the cached key
 
