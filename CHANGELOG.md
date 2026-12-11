@@ -12,6 +12,13 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - PATCH version when backwards compatible bug **fixes** are implemented.
 
 ## [Unreleased]
+### Changed
+- signature verification tries the cached Stark public key first, without a request, and only then fetches up to 10 keys (limit=10) once, trying each of them in order. Only the first usable key of the list is cached, so a key the API no longer lists keeps being accepted from the cache until a verification fails and the list is fetched again. A list that is empty or has no usable key discards the cached key
+
+### Fixed
+- signature verification skipping Stark public keys the library cannot read (unreadable PEM, RSA or Ed25519) instead of failing with a generic error
+- signature verification skipping a Stark public key of another curve, such as P-256, instead of caching it and rejecting every signature as invalid
+- signature verification rejecting with InternalServerError, instead of a TypeError, when the public keys response is not JSON or has no list of publicKeys. A transport or response error does not discard the cached key
 
 ## [0.6.0] - 2026-11-24
 ### Added
