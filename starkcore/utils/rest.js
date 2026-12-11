@@ -123,7 +123,7 @@ exports.getSubResource = async function (sdkVersion, host, apiVersion, user = nu
     return Object.assign(new subResource['class'].constructor(returnEntity), returnEntity);
 };
 
-exports.getPublicKeys = async function (sdkVersion, host, apiVersion, user, language, timeout) {
+exports.getPublicKey = async function (sdkVersion, host, apiVersion, user, language, timeout) {
     response = await fetch(
         host,
         sdkVersion,
@@ -131,20 +131,13 @@ exports.getPublicKeys = async function (sdkVersion, host, apiVersion, user, lang
         'GET',
         'public-key',
         null,
-        {'limit': 10},
+        {'limit': 1},
         apiVersion,
         language, 
         timeout
     );
     let json = response.json();
-    return json['publicKeys'].map(publicKey => publicKey['content']);
-};
-
-exports.getPublicKey = async function (sdkVersion, host, apiVersion, user, language, timeout) {
-    let pems = await exports.getPublicKeys(sdkVersion, host, apiVersion, user, language, timeout);
-    if (pems.length === 0)
-        throw new Error('No Stark public key returned');
-    return pems[0];
+    return json['publicKeys'][0]['content'];
 };
 
 exports.post = async function (sdkVersion, host, apiVersion, user, resource, entities, language, timeout, query) {
