@@ -12,6 +12,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 - PATCH version when backwards compatible bug **fixes** are implemented.
 
 ## [Unreleased]
+### Changed
+- starkbank-ecdsa to v2.0.0
 
 ## [0.7.0] - 2026-12-11
 ### Changed
